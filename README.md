@@ -12,7 +12,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT" />
-  <img src="https://img.shields.io/badge/skills-16-7c3aed.svg" alt="Skills: 16" />
+  <img src="https://img.shields.io/badge/skills-18-7c3aed.svg" alt="Skills: 18" />
   <img src="https://img.shields.io/badge/agent-Claude%20Code-d97757.svg" alt="Claude Code" />
 </p>
 
@@ -37,6 +37,8 @@ Or install an individual skill by name:
 ```bash
 npx skills add Bambu-Developers/skills/bambu-agent-generator
 npx skills add Bambu-Developers/skills/bambu-angular-file-architecture
+npx skills add Bambu-Developers/skills/bambu-api-e2e-tests
+npx skills add Bambu-Developers/skills/bambu-api-test-matrix
 npx skills add Bambu-Developers/skills/bambu-documentos
 npx skills add Bambu-Developers/skills/bambu-e2e-test-matrix
 npx skills add Bambu-Developers/skills/bambu-git-flow
@@ -69,6 +71,8 @@ Once installed, the agent will leverage each skill automatically when a matching
 |-------|--------------|
 | [**bambu-agent-generator**](./bambu-agent-generator) | Creates Claude Code subagents (`.claude/agents/<name>.md`) with the Bambu agent anatomy — least-privilege tools, a central auditable discipline, a deliverable with fixed structure, and git-versioned persistent memory — and audits/improves existing agent prompts against a rubric, proposing changes as a diff. |
 | [**bambu-angular-file-architecture**](./bambu-angular-file-architecture) | Defines and maintains the file architecture of a standalone Angular app — four layers (`core/`, `shared/ui/`, `layouts/`, `features/`) with a verifiable membership rule each, lazy loading per area, repository as interface + `InjectionToken`, and business rules as pure functions outside Angular. |
+| [**bambu-api-e2e-tests**](./bambu-api-e2e-tests) | Generates and updates automated API e2e/integration test suites for any HTTP backend (deep recipe for NestJS + Prisma + Jest + supertest) — boots the real app against an isolated test database, confirms real status codes and error shapes first, and covers contract, field-type validation, auth, and role/object-level authorization. Optional black-box mode with Playwright `APIRequestContext` for smoke runs against deployed environments. |
+| [**bambu-api-test-matrix**](./bambu-api-test-matrix) | Generates and runs manual API test matrices against any backend — endpoint inventory from OpenAPI + code, batch execution with real HTTP requests, reproducible redacted `.http` evidence per case plus a self-contained, shareable HTML evidence report, role/BOLA authorization cases, a prod read-only guard, optional SAST, and a final scoring/ranking. |
 | [**bambu-documentos**](./bambu-documentos) | Generates editable Word (`.docx`) documents with Bambú Tech Services' visual identity — cover, logo header, numbered footer, index, tables, signatures — from a data file. Templates for meeting minutes, reports, technical proposals and manuals, plus free-form documents. |
 | [**bambu-e2e-test-matrix**](./bambu-e2e-test-matrix) | Generates and runs manual E2E test matrices (flow, usability, visual, accessibility, edge cases) against any web app via Playwright MCP — batch execution with continuous video evidence, optional Figma diffs and SAST security analysis, and a final scoring/ranking. |
 | [**bambu-git-flow**](./bambu-git-flow) | Creates branches and opens draft PRs per Bambu's internal Branching Strategy Policy — infers type/base, validates the naming convention, runs the policy's pre-checks, and sets the right merge method and version label. |
@@ -91,6 +95,14 @@ Creates new Claude Code subagents and audits existing ones, so every agent in a 
 ### bambu-angular-file-architecture
 
 Domain- and design-system-agnostic file architecture for standalone Angular apps (v17+, ideally v20+). Its premise is that **where a file lives is a design decision, not a matter of taste**: four layers — `core/` (singleton infrastructure plus the domain module), `shared/ui/` (design-system primitives with no business state), `layouts/` (route shells) and `features/` (screens and routes) — each with a membership rule you can verify, and an explicit dependency direction that is what keeps the lazy chunks separate. Covers the domain-module pattern that stops "there's no backend yet" from becoming a rewrite (`*.model.ts` types, `*.rules.ts` pure functions with catalogs passed in as parameters, `*.repository.ts` interface + `InjectionToken`, and a single mock implementation as the only file that knows the backend), one lazy `*.routes.ts` per area with guards on the parent route, file-naming rules (no `.component.ts` suffix, specs next to the file), and a single barrel for the whole project. Ships `scripts/scaffold-architecture.sh` to create the skeleton in a new project (parameterized by selector prefix, domain, and areas; idempotent, never overwrites) and `references/review-checklist.md` with eleven checks, each with the `grep` that detects the violation. Load it when starting a new Angular project, when deciding where a new file goes ("does this component go in shared or features?"), or when reviewing/refactoring a structure that already drifted (business components in `shared/`, logic inside components, cross-layer imports, barrels breaking the lazy chunks).
+
+### bambu-api-e2e-tests
+
+The backend counterpart of **bambu-playwright-qa-e2e**: generates (and updates) versioned API e2e/integration suites — tests that make real HTTP requests to the application booted in-process with its real global configuration (pipes, guards, exception filters, interceptors) against an isolated test database. Detects the stack deterministically (`scripts/detect-stack.sh`: framework, test runner, HTTP test library, ORM, database, existing suite, e2e script) and extends an existing suite instead of creating a parallel one. Before writing any assertion it confirms against the running app the real status codes (400 vs. 422, 403 vs. 404), the real error-body shape produced by the global filter, whitelist/transform behavior and the response envelope — and, for NestJS, flags the number-one e2e pitfall: `main.ts` configuration that the `TestingModule` does not apply. Builds the case matrix from an endpoint + field-type catalog (missing/invalid token, role matrix, another user's resource / BOLA, mass assignment, 404/409, pagination bounds, malformed JSON, per-type DTO validation), uses real auth (login endpoint or the app's own token signer — never disabled guards), fakes only external boundaries (mail, payments, storage, third-party HTTP), and guards against ever truncating a non-test database. Real bugs are never "fixed" by bending the assertion: the test asserts the correct behavior, is marked as a known failure, and is reported. Besides the default in-process mode it has a **Playwright API (black-box) mode** for suites that must run against a running server or a deployed environment, or for projects that already use `@playwright/test`: `webServer` config, per-role token fixtures, cleanup through the API, a guard that aborts against production, and redacted evidence attachments — with traces kept off on shared environments because Playwright traces store the `Authorization` header and login password in clear text. Ships a full NestJS + Prisma + Jest + supertest recipe (`jest-e2e.json`, env loading, global setup with DB guard and migrations, `createTestApp`, truncation, factories, auth helpers, sample spec). Complementary to **bambu-nest-test** (unit tests with mocks) and **bambu-api-test-matrix** (manual QA runs). Written in Spanish. Load it when you ask to "generate API e2e tests", "integration tests for this endpoint/controller", "cover the edge cases of this DTO", "supertest tests for…", or want backend changes to never silently break the API.
+
+### bambu-api-test-matrix
+
+The backend counterpart of **bambu-e2e-test-matrix**: a manual QA orchestrator for REST/HTTP APIs in any stack (deeper recipes for NestJS + Prisma). Intake first (base URL, **environment**, auth type and roles — including two users of the same role for object-level authorization —, repo, OpenAPI, scope, batch size, pacing mode, latency threshold). **Phase 1** runs `scripts/discover-api.sh` (stack, ORM, OpenAPI files in the repo and live Swagger probing) and delegates to an `api-explorer` sub-agent that cross-checks OpenAPI, code (routes, DTOs, guards, ownership) and read-only `GET` probes into an endpoint inventory with contract discrepancies, then proposes cases from a catalog (contract, functional, chained flows, validation per field type, auth, role/BOLA/mass-assignment authorization, sensitive-data exposure) — and stops for approval. **Phase 2** delegates one module per `api-runner` sub-agent; every request goes through `scripts/http-case.sh`, which resolves chained `{{VARS}}` and per-role tokens, enforces a deterministic read-only guard in `prod`, and stores a reproducible `.http` (REST Client/httpyac) plus response and body with tokens, passwords, cookies and API keys redacted, along with a per-module NDJSON log; at close, `scripts/build-evidence-report.mjs` (Node 18+, optional) turns the run into a single self-contained `reporte-evidencias.html` with per-case request/response/body, filters and a copy-`.http` button, re-scrubbing any token that slipped through. Checkpoint/resume via `ESTADO-CORRIDA.md` with a completeness gate, optional SAST phase (`api-security-sast`: OWASP Top 10, OWASP API Security Top 10, CWE Top 25, secrets, CVEs, plus a targeted BOLA/mass-assignment/raw-SQL review), and a final 0–100 score per category where any authorization failure that leaks or modifies another user's data caps the grade at C. Needs only `curl` + `jq` — no MCP. Never modifies the backend, never brute-forces or load-tests. Written in Spanish. Load it when you ask for an "API test matrix", "test the API endpoints", "backend QA", "test API permissions/roles", or "backend SAST".
 
 ### bambu-documentos
 
@@ -164,6 +176,17 @@ skills/
 │   ├── README.md
 │   ├── references/           # domain module + routing/chunks + review checklist
 │   └── scripts/              # scaffold-architecture.sh
+├── bambu-api-e2e-tests/      # automated API e2e/integration test authoring
+│   ├── SKILL.md
+│   ├── README.md
+│   ├── references/           # stack detection + NestJS recipe + Playwright API mode + data isolation + edge cases + auth
+│   └── scripts/              # detect-stack.sh
+├── bambu-api-test-matrix/    # manual API QA (curl + jq)
+│   ├── SKILL.md
+│   ├── README.md
+│   ├── scripts/              # setup.sh · discover-api.sh · http-case.sh · build-evidence-report.mjs
+│   ├── references/           # discovery/case catalog/HTTP execution/SAST guides + agents/ profiles
+│   └── assets/templates/     # matriz-api.csv · ESTADO-CORRIDA.md · reporte.md
 ├── bambu-documentos/         # branded Word documents (.docx)
 │   ├── SKILL.md
 │   ├── README.md
