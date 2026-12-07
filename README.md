@@ -12,7 +12,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT" />
-  <img src="https://img.shields.io/badge/skills-16-7c3aed.svg" alt="Skills: 16" />
+  <img src="https://img.shields.io/badge/skills-17-7c3aed.svg" alt="Skills: 16" />
   <img src="https://img.shields.io/badge/agent-Claude%20Code-d97757.svg" alt="Claude Code" />
 </p>
 
@@ -45,6 +45,7 @@ npx skills add Bambu-Developers/skills/bambu-nest-rules
 npx skills add Bambu-Developers/skills/bambu-nest-test
 npx skills add Bambu-Developers/skills/bambu-playwright-qa-e2e
 npx skills add Bambu-Developers/skills/bambu-readme-generator
+npx skills add Bambu-Developers/skills/bambu-reporte-pr
 npx skills add Bambu-Developers/skills/bambu-security-setup
 npx skills add Bambu-Developers/skills/bambu-snyk-dependency-hardening
 npx skills add Bambu-Developers/skills/bambu-spec-define
@@ -77,6 +78,7 @@ Once installed, the agent will leverage each skill automatically when a matching
 | [**bambu-nest-test**](./bambu-nest-test) | Canonical unit-testing patterns for our NestJS + Prisma monorepo — DTO, service, controller, and module tests. |
 | [**bambu-playwright-qa-e2e**](./bambu-playwright-qa-e2e) | Generates and updates automated Playwright E2E specs for a critical flow or component in any web framework — confirms selectors and behavior against the real UI first, covers a systematic field-type edge-case catalog, and handles authenticated flows via `storageState`. |
 | [**bambu-readme-generator**](./bambu-readme-generator) | Regenerates a project's root `README.md` by autodiscovering its real state — language, layout, and scripts. |
+| [**bambu-reporte-pr**](./bambu-reporte-pr) | Builds a daily 8-hour work log from the PRs you opened, the PRs you reviewed, and your local commits in a date range — ready to log hours or request cards in RAD. |
 | [**bambu-security-setup**](./bambu-security-setup) | Bootstraps (or audits) Snyk dependency-scanning CI for any repo — detects package manager/stack, generates the blocking GitHub Actions workflow plus weekly schedule, `.snyk` CODEOWNERS, `SNYK_TOKEN` secret, and security-team repo access. |
 | [**bambu-snyk-dependency-hardening**](./bambu-snyk-dependency-hardening) | Portable decision framework for triaging and remediating Snyk (or equivalent SCA) findings in third-party dependencies — upgrade vs. documented exception, verifying an upgrade is actually safe, and writing well-formed `.snyk` ignore entries with severity-based expiration. |
 | [**bambu-spec-define**](./bambu-spec-define) | The slow half of a spec-driven-design flow — Socratic, section-by-section authoring of a `SPEC NN` contract (context, goals, non-goals, requirements, interfaces, edge cases, acceptance criteria), with a Draft→In review→Approved→Implemented→Obsolete lifecycle gate — plus a `STATE.md` board that indexes every spec, graphs their dependencies, and says what's ready to implement and what's blocked. |
@@ -123,6 +125,10 @@ Generates (and updates) automated Playwright E2E suites for any web app — Angu
 ### bambu-readme-generator
 
 Language- and framework-agnostic README generator. It inspects manifests (`package.json`, `pyproject.toml`, `go.mod`, `Cargo.toml`, …), maps the repo layout, extracts runnable scripts, and renders a canonical README from a template — treating the existing one as a stale snapshot. Load it when you ask to "generate", "update", or "refresh" the project README.
+
+### bambu-reporte-pr
+
+Builds a **daily 8-hour work log** (bitácora) for a date range from your own GitHub activity in the current repo. A bundled script (`scripts/reporte-pr-datos.sh`) collects the raw data — the days in the range (business day vs. weekend, commit count), the PRs you opened or merged, the PRs you reviewed (with your review dates), and your local commits across all branches — and the skill turns it into one table per day with 1–4 tasks (title ≤ 25 chars, one-line description, duration in 0.5 h steps) that add up to exactly 8 h. Work is attributed by commit and review date, not merge date, and sized by diff and commit count; when real activity falls short of 8 h it fills with plausible support tasks marked `—` in the **Source** column so you can review them, and it never invents PR numbers. Prints to the terminal only. Requires `gh` (authenticated) and `jq`, and macOS's BSD `date`. Written in Spanish. Load it when you ask for "reporte de PRs", "bitácora de horas", "mis horas de la semana", "qué hice del X al Y", or run `/bambu-reporte-pr [start] [end]`.
 
 ### bambu-security-setup
 
@@ -198,6 +204,10 @@ skills/
 ├── bambu-readme-generator/   # README generator
 │   ├── SKILL.md
 │   └── templates/            # skeleton + section recipes
+├── bambu-reporte-pr/         # daily 8h work log from your PRs, reviews and commits
+│   ├── SKILL.md
+│   ├── README.md              # requirements, install, usage, troubleshooting
+│   └── scripts/              # reporte-pr-datos.sh — collects PRs, reviews and commits
 ├── bambu-security-setup/     # Snyk dependency-scanning CI bootstrap
 │   ├── SKILL.md
 │   ├── references/           # package-manager detection + GitHub governance
