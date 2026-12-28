@@ -53,10 +53,22 @@ o en lenguaje natural, por ejemplo:
 
 La skill localiza `specs/SPEC-NN-*.md` (o `docs/specs/`), verifica que su
 `Status` sea **Approved** y que cada entrada de `Depends on:` esté **Implemented**,
-lee las secciones de contrato (Interfaces & contracts, Functional requirements,
-Edge cases, Acceptance criteria, Non-goals) como fuente de verdad, implementa, y
-verifica el resultado contra cada ítem de Acceptance Criteria antes de reportar
-terminado.
+y lee las secciones de contrato (Interfaces & contracts, Functional requirements,
+Edge cases, Acceptance criteria, Non-goals) como fuente de verdad. Después:
+
+1. Convierte cada criterio de aceptación en un test y lo corre: tiene que fallar.
+2. Te muestra cuáles fallan y por qué, y **espera tu visto bueno**.
+3. Implementa sin tocar esos tests.
+4. Pide a un subagente nuevo, sin herramientas de edición, que compare el diff con
+   el spec.
+5. Entrega la evidencia de cada criterio: qué test o comando corrió y qué resultó.
+
+Los criterios que no se pueden automatizar quedan como verificación manual, con sus
+pasos. Mientras uno siga pendiente, el spec no pasa a Implemented.
+
+Si le pides explícitamente trabajar sin supervisión, un revisor independiente ocupa
+tu lugar en el paso 2 y el reporte final lo dice. Un hueco en el spec la detiene igual:
+lo reporta y no programa.
 
 ### Si el spec no está listo
 
@@ -103,7 +115,8 @@ falla una implementación por un tablero.
 - No implementa nada contra un spec que no esté Approved — ni siquiera si "se ve casi listo" — ni sobre dependencias que no estén Implemented.
 - No decide ni edita el contenido de un spec — eso es trabajo de `bambu-spec-define`.
 - No reinterpreta los Non-goals como alcance implícito.
-- No improvisa ante una ambigüedad real del spec Approved — se detiene y pregunta, y lo reporta como un hueco del spec, no lo resuelve en silencio.
+- No improvisa ante un hueco del spec — se detiene y lo reporta. Si el spec está Approved, `bambu-spec-define` lo edita y lo regresa a In review; si ya está Implemented, el hueco va en un spec nuevo.
+- No marca Implemented un spec con criterios pendientes ni sin la revisión independiente.
 - No crea el tablero `STATE.md` si no existe, ni toca en él nada más que la fila del spec que acaba de implementar.
 
 Licencia: MIT · Bambu Tech Services.
