@@ -1,6 +1,6 @@
 ---
 name: bambu-spec-implement
-description: Ejecuta la implementación de un feature cuyo spec (`SPEC NN`) ya está en estado Approved, consumiéndolo como el contrato completo — contexto, goals, non-goals, requisitos funcionales, interfaces y contratos, edge cases, criterios de aceptación — sin reinterpretar ni improvisar nada que el spec ya decidió. Usa este skill cuando el usuario pida "implementa el SPEC 04", "build SPEC 04", "empecemos a programar el spec de...", "implementemos lo que dice el spec...", "¿ya podemos hacer el SPEC 03?", o cuando haya un spec Approved listo para ejecutar. Se niega a arrancar si el spec referenciado no está en Approved (Draft, In review u Obsolete) o si alguna de sus dependencias (`Depends on:`) tampoco lo está — en ese caso reporta qué falta y remite a **bambu-spec-define** para resolverlo primero, nunca procede con la mejor intención. Al terminar, marca el spec como Implemented con una referencia a PR/commit, actualiza la fila de ese spec en el tablero `STATE.md` del repo si existe, y nunca reescribe sus secciones sustantivas.
+description: Ejecuta la implementación de un feature cuyo spec (`SPEC NN`) ya está en estado Approved, consumiéndolo como el contrato completo — contexto, goals, non-goals, requisitos funcionales, interfaces y contratos, edge cases, criterios de aceptación — sin reinterpretar ni improvisar nada que el spec ya decidió. Usa este skill cuando el usuario pida "implementa el SPEC 04", "build SPEC 04", "empecemos a programar el spec de...", "implementemos lo que dice el spec...", "¿ya podemos hacer el SPEC 03?", o cuando haya un spec Approved listo para ejecutar. Se niega a arrancar si el spec referenciado no está en Approved (Draft, In review u Obsolete) o si alguna de sus dependencias (`Depends on:`) no está Implemented, aunque esté Approved — en ese caso reporta qué falta y qué hay que resolver primero, nunca procede con la mejor intención. Al terminar, marca el spec como Implemented con una referencia a PR/commit, actualiza la fila de ese spec en el tablero `STATE.md` del repo si existe, y nunca reescribe sus secciones sustantivas.
 ---
 
 # Spec-driven design — implementación rápida
@@ -32,8 +32,10 @@ Busca `<specs-dir>/SPEC-NN-*.md` por número o por título mencionado. Si el usu
 
 Lee la línea `> **Status:**` del spec.
 
-- Si **no** dice `Approved` (es Draft, In review, u Obsolete), **niégate a continuar**. Reporta el Status actual y qué falta para llegar a Approved (secciones incompletas, Open Questions pendientes, dependencias no aprobadas) y remite explícitamente a `bambu-spec-define` para resolverlo.
-- Si dice Approved, revisa también cada entrada de `Depends on:`: cada spec referenciado debe estar, a su vez, Approved o Implemented. Si alguno no lo está, niégate igual — no confíes en que la validación de Approval ya lo garantizó, vuelve a chequearlo tú mismo.
+- Si **no** dice `Approved` (o `Aprobado`), **niégate a continuar**. Reporta el Status actual y qué falta para llegar a Approved (secciones incompletas, Open Questions pendientes, dependencias no aprobadas) y remite explícitamente a `bambu-spec-define` para resolverlo.
+- Si dice Approved, abre cada spec de `Depends on:` y lee su Status: **todos deben estar Implemented**. Approved no basta: significa que el contrato está acordado, no que el código exista. Si falta alguna, niégate, nombra cuál y en qué estado está, y propone implementarla primero.
+- No hay excepción para avanzar con mocks contra una dependencia Approved: lo construido así se verifica contra una suposición. Si dos specs tienen que avanzar en paralelo, su contrato común va en un spec propio que se implementa antes.
+- Comprueba que el contrato esté completo, porque alguien pudo escribir `Approved` a mano: sin `{{...}}` de la plantilla, sin Open questions pendientes y con al menos un criterio de aceptación. Si algo falta, niégate y remite a `bambu-spec-define`. Si esa skill está instalada, su `scripts/spec-check.sh NN` hace esta revisión; si no, léelo tú. Un encabezado con otro nombre no es motivo para negarte si el contenido está.
 
 ### Paso 2 — Leer el contrato completo
 
@@ -84,7 +86,7 @@ Y si el repo tiene tablero (`<specs-dir>/STATE.md`, que genera y mantiene **bamb
 ## Reglas duras
 
 - **Nunca** empieces a programar contra un spec cuyo Status no sea Approved.
-- **Nunca** confíes ciegamente en que las dependencias (`Depends on:`) ya fueron validadas — vuelve a comprobarlo antes de arrancar.
+- **Nunca** empieces si alguna dependencia de `Depends on:` no está Implemented, aunque esté Approved — compruébalo tú antes de arrancar.
 - **Nunca** reinterpretes un Non-goal como alcance implícito porque "de todos modos ya estás ahí".
 - **Nunca** edites las secciones sustantivas (Context, Goals, Non-goals, Functional requirements, Interfaces & contracts, Edge cases, Acceptance criteria) de un spec Approved o Implemented — si falta algo, repórtalo y propone un spec nuevo.
 - **Nunca** improvises ante una ambigüedad real del spec — detente y pregunta.

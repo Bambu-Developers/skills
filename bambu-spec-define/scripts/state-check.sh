@@ -50,42 +50,7 @@ WARNINGS=0
 err()  { echo "  ✗ $*"; ERRORS=$((ERRORS + 1)); }
 warn() { echo "  ! $*"; WARNINGS=$((WARNINGS + 1)); }
 
-# --- Normalizadores -----------------------------------------------------
-# Quita la razón/referencia que sigue al guión largo, luego los bytes no-ASCII (emoji),
-# luego espacios de sobra. El recorte del guión largo va PRIMERO y por expansión de
-# parámetros (comparación de bytes) porque el propio `—` es multibyte: si se quitaran los
-# bytes no-ASCII antes, "Obsolete — superseded by X" quedaría como una sola frase.
-norm_status() {
-  _s="$1"
-  _s="${_s%%—*}"
-  _s="${_s%% - *}"
-  _s="$(printf '%s' "$_s" | LC_ALL=C tr -d '\200-\377' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"
-  # Las etiquetas en español se aceptan como entrada; al pasar por tr pierden el acento
-  # ("revisión" → "revisin"), así que se contemplan ambas formas.
-  case "$_s" in
-    Draft|Borrador)                        printf 'Draft' ;;
-    "In review"|"En revisin"|"En revision") printf 'In review' ;;
-    Approved|Aprobado)                     printf 'Approved' ;;
-    Implemented|Implementado)              printf 'Implemented' ;;
-    Obsolete|Obsoleto)                     printf 'Obsolete' ;;
-    *)                                     printf '%s' "$_s" ;;
-  esac
-}
-
-# Reduce cualquier forma de dependencia ("SPEC 02, SPEC 04", "SPEC 02 + 04", "—") a la
-# lista ordenada de números: "02,04" o vacío.
-norm_deps() {
-  printf '%s' "$1" \
-    | grep -o '[0-9][0-9]*' \
-    | awk '{ printf "%02d\n", $1 }' \
-    | sort -u \
-    | tr '\n' ',' \
-    | sed 's/,$//'
-}
-
-header_field() { # header_field <archivo> <etiqueta>
-  grep -m1 "^> \*\*$2:\*\*" "$1" 2>/dev/null | sed "s/^> \*\*$2:\*\*[[:space:]]*//"
-}
+. "$(dirname "$0")/spec-lib.sh" || exit 1
 
 cell() { # cell <línea de tabla> <n de columna>
   printf '%s' "$1" | awk -F'|' -v n="$2" '{ gsub(/^[[:space:]]+|[[:space:]]+$/, "", $n); print $n }'
@@ -141,8 +106,8 @@ for file in "$SPECS_DIR"/SPEC-[0-9]*.md; do
   nn_int=$((10#$nn))
   printf '%02d\t%s\n' "$nn_int" "$base" >> "$TMP/files.txt"
 
-  file_status=$(norm_status "$(header_field "$file" 'Status')")
-  file_deps=$(norm_deps "$(header_field "$file" 'Depends on')")
+  file_status=$(spec_status "$file")
+  file_deps=$(spec_deps "$file")
 
   if [ -z "$file_status" ]; then
     err "$base: no tiene línea \`> **Status:**\`"
@@ -183,7 +148,7 @@ for file in "$SPECS_DIR"/SPEC-[0-9]*.md; do
       if [ -z "$dep_file" ]; then
         err "$base: depende de SPEC $dep, que no existe en $SPECS_DIR"
       else
-        dep_status=$(norm_status "$(header_field "$dep_file" 'Status')")
+        dep_status=$(spec_status "$dep_file")
         if [ "$dep_status" = "Obsolete" ]; then
           warn "$base: depende de SPEC $dep, que está Obsolete"
         fi

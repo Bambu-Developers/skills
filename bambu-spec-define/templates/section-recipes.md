@@ -15,6 +15,11 @@ heading with nothing under it, so a reviewer can tell "skipped on purpose" from
 "forgotten". A section marked **OPTIONAL** is dropped entirely — heading and
 placeholder both — when its skip rule applies.
 
+Headings may be in English or Spanish, following the repo's existing specs. For the
+sections `scripts/spec-check.sh` checks, use the names its `--help` lists. It reports a
+required section under any other name as missing. Open questions is optional, so under a
+name the script doesn't recognize, pending questions go unnoticed.
+
 ---
 
 ## `{{CONTEXT}}` — MANDATORY

@@ -97,9 +97,10 @@ for:
 
 ## `{{READY}}` — GENERATED
 
-The specs whose Status is `Approved` **and** every entry in their `Depends on:` is `Approved`
-or `Implemented`. That is exactly the precondition `bambu-spec-implement` re-checks before it
-starts, so this list answers "what can I build right now" without opening a file.
+The specs whose Status is `Approved` **and** every entry in their `Depends on:` is
+`Implemented`. That is exactly the precondition `bambu-spec-implement` re-checks before it
+starts, so this list answers "what can I build right now" without opening a file. An Approved
+dependency is an agreed contract, not code that exists, so it does not count here.
 
 ```
 - **SPEC 10** — [LCP budget and font preloading](SPEC-10-lcp-budget.md) · deps: SPEC 06 ✅
@@ -113,17 +114,20 @@ does not explain itself reads like a rendering bug.
 
 ## `{{BLOCKED}}` — GENERATED
 
-Two kinds, each with its blocker named. Both are derivable; neither is a judgment call.
+Three kinds, each with its blocker named. All are derivable; none is a judgment call.
 
-1. **Dependency-blocked** — any non-Implemented spec with a `Depends on:` entry that is not
-   yet Approved/Implemented.
-2. **Approval-blocked** — any spec in `In review` whose `## Open questions` section is still
-   non-empty. The skill's own gate refuses Approved while that is true, so the board says it
-   out loud.
+1. **Cannot be implemented** — any `Approved` spec with a `Depends on:` entry that is not
+   `Implemented`. Every Approved spec is either here or under Ready, never both.
+2. **Cannot be approved, dependency** — any `Draft` or `In review` spec with a `Depends on:`
+   entry that is not yet Approved/Implemented.
+3. **Cannot be approved, open questions** — any spec in `In review` whose `## Open questions`
+   section is still non-empty. The skill's own gate refuses Approved while that is true, so
+   the board says it out loud.
 
 ```
-- **SPEC 27** — blocked by SPEC 26 (📝 Draft)
-- **SPEC 09** — 2 open questions pending; cannot reach Approved
+- **SPEC 05** — cannot be implemented: SPEC 04 is 🟢 Approved, not Implemented
+- **SPEC 27** — cannot be approved: SPEC 26 is 📝 Draft
+- **SPEC 09** — cannot be approved: 2 open questions pending
 ```
 
 Same rule as above when empty: say `Nothing blocked.`, not `—`.

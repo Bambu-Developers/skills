@@ -52,13 +52,13 @@ o en lenguaje natural, por ejemplo:
 - *"¿Ya podemos hacer el SPEC 03?"*
 
 La skill localiza `specs/SPEC-NN-*.md` (o `docs/specs/`), verifica que su
-`Status` sea **Approved** y que cada entrada de `Depends on:` también lo esté,
+`Status` sea **Approved** y que cada entrada de `Depends on:` esté **Implemented**,
 lee las secciones de contrato (Interfaces & contracts, Functional requirements,
 Edge cases, Acceptance criteria, Non-goals) como fuente de verdad, implementa, y
 verifica el resultado contra cada ítem de Acceptance Criteria antes de reportar
 terminado.
 
-### Si el spec no está Approved
+### Si el spec no está listo
 
 La skill se niega a arrancar y reporta exactamente qué falta:
 
@@ -66,6 +66,13 @@ La skill se niega a arrancar y reporta exactamente qué falta:
 SPEC 04 está en estado "In review" — no se puede implementar todavía.
 Pendiente para llegar a Approved: 2 Open Questions sin resolver.
 Resuélvelo con bambu-spec-define antes de pedir la implementación.
+```
+
+Lo mismo si depende de algo que todavía no existe, aunque ya esté aprobado:
+
+```text
+SPEC 05 depende de SPEC 04, que está Approved pero no Implemented.
+Implementa primero el SPEC 04.
 ```
 
 ### Al terminar
@@ -93,7 +100,7 @@ falla una implementación por un tablero.
 
 ## Límites (explícitos)
 
-- No implementa nada contra un spec que no esté Approved — ni siquiera si "se ve casi listo".
+- No implementa nada contra un spec que no esté Approved — ni siquiera si "se ve casi listo" — ni sobre dependencias que no estén Implemented.
 - No decide ni edita el contenido de un spec — eso es trabajo de `bambu-spec-define`.
 - No reinterpreta los Non-goals como alcance implícito.
 - No improvisa ante una ambigüedad real del spec Approved — se detiene y pregunta, y lo reporta como un hueco del spec, no lo resuelve en silencio.
