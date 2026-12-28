@@ -1,9 +1,8 @@
 # State-board recipes
 
-How to render each placeholder in `STATE.template.md`. Unlike `section-recipes.md` — which is
-Socratic, because a spec precedes its code and there is nothing to autodiscover — most of this
-file is **mechanical**: the board is derived from the spec files, so almost nothing here is a
-question for the user.
+How to render each placeholder in `STATE.template.md`. Unlike `section-recipes.md`, which needs
+the user's decisions, most of this file is **mechanical**: the board is derived from the spec
+files, so almost nothing here is a question for the user.
 
 Two classes of block, separated by the `<!-- spec-state:generated:start -->` /
 `<!-- spec-state:generated:end -->` markers:

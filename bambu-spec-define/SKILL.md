@@ -1,6 +1,6 @@
 ---
 name: bambu-spec-define
-description: Crea, revisa y gestiona el ciclo de vida de specs (`SPEC NN`) para un feature antes de que se escriba una sola línea de código — la fase deliberadamente lenta de un flujo de spec-driven design. Hace preguntas socráticas para llenar cada sección de `templates/SPEC.template.md` (contexto, goals, non-goals, dependencias, requisitos funcionales, interfaces y contratos, requisitos no funcionales, edge cases, criterios de aceptación, riesgos, preguntas abiertas), asigna el número `NN` secuencial, valida las referencias `Depends on:`, y controla las transiciones de estado Draft → In review → Approved → Implemented → Obsolete (o sus equivalentes en español — Borrador → En revisión → Aprobado → Implementado → Obsoleto). Usa este skill cuando el usuario pida "escribamos el spec de...", "necesito un spec para...", "let's spec out...", "write a spec for...", "manda este spec a revisión", "apruebo el SPEC 04", "approve SPEC 04", "¿qué dice el SPEC 02?", "este spec quedó obsoleto", o mencione `specs/SPEC-NN` explícitamente. Mantiene además el tablero `STATE.md` del directorio de specs —índice de todos los specs con su estado, grafo de dependencias, qué está listo para implementar y qué está bloqueado y por quién—, que se regenera al crear un spec y en cada cambio de estado; úsalo también cuando el usuario pregunte "¿cómo vamos con los specs?", "estado de los specs", "actualiza el STATE", "qué specs faltan", "qué puedo implementar ya", "qué está bloqueando al SPEC 07", "muéstrame el grafo de dependencias de los specs", "spec status board", o mencione `STATE.md`. Nunca escribe código de aplicación ni empieza una implementación — eso es trabajo de **bambu-spec-implement**, que solo arranca cuando el spec está Approved y todas sus dependencias están Implemented.
+description: Crea, revisa y gestiona el ciclo de vida de specs (`SPEC NN`) para un feature antes de que se escriba una sola línea de código — la fase deliberadamente lenta de un flujo de spec-driven design. Lee primero el código relacionado y pregunta solo lo que el repo no contesta para llenar cada sección del spec, asigna el número `NN`, valida las referencias `Depends on:` y controla las transiciones Draft → In review → Approved → Implemented → Obsolete (Borrador → En revisión → Aprobado → Implementado → Obsoleto). Usa este skill cuando el usuario pida "escribamos el spec de...", "necesito un spec para...", "let's spec out...", "write a spec for...", "manda este spec a revisión", "apruebo el SPEC 04", "approve SPEC 04", "¿qué dice el SPEC 02?", "este spec quedó obsoleto", o mencione `specs/SPEC-NN` explícitamente. Mantiene además el tablero `STATE.md` —estado de todos los specs, grafo de dependencias, qué está listo y qué está bloqueado—; úsalo también cuando el usuario pregunte "¿cómo vamos con los specs?", "estado de los specs", "actualiza el STATE", "qué specs faltan", "qué puedo implementar ya", "qué está bloqueando al SPEC 07", "muéstrame el grafo de dependencias de los specs", "spec status board", o mencione `STATE.md`. Si el cambio es pequeño, claro y reversible, recomienda no crear spec. Nunca escribe código de aplicación ni tests, ni empieza una implementación — eso es trabajo de **bambu-spec-implement**, que solo arranca cuando el spec está Approved y todas sus dependencias están Implemented.
 ---
 
 # Spec-driven design — definición del spec
@@ -19,7 +19,7 @@ Este skill cubre la mitad **lenta** de ese flujo: producir, revisar y aprobar el
 - El usuario menciona `specs/SPEC-NN` o un número de spec explícito.
 - "¿Cómo vamos con los specs?", "actualiza el STATE", "¿qué puedo implementar ya?", "¿qué está bloqueando al SPEC 07?" — todo eso se contesta con el tablero (Paso 7), no abriendo archivo por archivo.
 
-No lo uses para escribir o modificar código de aplicación — ese es el límite duro de este skill. Tampoco lo uses para documentación de referencia general (eso es `bambu-readme-generator` u otros docs); un spec es un contrato de una sola iniciativa, no documentación descriptiva del repo.
+**Este skill no escribe código de aplicación ni tests.** Un spec que se escribe mientras se programa termina describiendo lo que salió, no lo que se acordó. Tampoco lo uses para documentación de referencia general (eso es `bambu-readme-generator` u otros docs); un spec es un contrato de una sola iniciativa, no documentación descriptiva del repo.
 
 ## Flujo de trabajo
 
@@ -33,11 +33,30 @@ Si `docs/specs/` ya existe en el repo, úsalo. Si no, `specs/` en la raíz es el
 
 El tablero vive en ese mismo directorio, como `<specs-dir>/STATE.md` — al lado de los specs, para que sus enlaces relativos funcionen igual en GitHub que en el editor.
 
-### Paso 1 — Spec nuevo o continuación
+### Paso 1 — Spec nuevo, continuación o ninguno
 
-Si el usuario referencia un `SPEC NN` existente (por número, título o archivo), ábrelo y continúa desde ahí — el resto de los pasos aplica igual a "llenar lo que falta" que a "escribir desde cero". Si no hay referencia, es un spec nuevo: sigue al Paso 2.
+Si el usuario referencia un `SPEC NN` existente (por número, título o archivo), ábrelo y continúa desde ahí — el resto de los pasos aplica igual a "llenar lo que falta" que a "escribir desde cero".
 
-### Paso 2 — Asignar número y nombre de archivo
+Si no hay referencia, decide primero si el cambio necesita un spec. Un cambio chico pasaría por las mismas secciones y estados que uno grande:
+
+- **Sin spec** — el cambio es claro, acotado y reversible: corregir un texto, ajustar un estilo, un bug con causa conocida. Recomienda no crearlo y ofrece en su lugar un prompt específico que diga qué cambia, dónde y cómo se comprueba.
+- **Con spec** — requisitos ambiguos, un contrato que otros consumen, migraciones, seguridad, varios módulos, o trabajo largo sin supervisión.
+
+La decisión es del usuario. Si pidió un spec explícitamente, haz la recomendación en una línea y sigue al Paso 2 sin esperar respuesta.
+
+### Paso 2 — Investigar el repo antes de preguntar
+
+Si el repo ya tiene código, lee lo relacionado con el cambio antes de la primera pregunta: el código que se va a tocar o a imitar, sus contratos (tipos, esquemas, migraciones, OpenAPI), sus tests, `README`/`CLAUDE.md` y los specs previos, incluidos los Implemented y los Obsolete. Preguntar lo que el código ya contesta le quita tiempo al usuario y trae respuestas de memoria, que pueden estar equivocadas.
+
+Presenta lo que encontraste como **supuestos por confirmar**, juntos y con su `archivo:línea`:
+
+> Esto es lo que hace el código hoy. Corrígeme lo que no deba quedar así:
+> - Los correos ya se reintentan 3 veces con espera exponencial (`mail.queue.ts:41`). Supongo que los pagos usan la misma cola.
+> - `POST /payments` no recibe una llave de idempotencia (`payments.controller.ts:28`). Supongo que hay que agregarla.
+
+Que el código haga algo hoy no significa que el usuario lo quiera conservar: lo que confirme va al spec, lo que quede en duda va a Open questions. Después pregunta solo lo que el repo no puede contestar: decisiones, prioridades y restricciones.
+
+### Paso 3 — Asignar número y nombre de archivo
 
 Escanea `<specs-dir>/*.md` buscando el `NN` más alto en **todos** los estados, incluyendo Obsolete, y asigna `max + 1`. Los números no se reciclan ni siquiera si el spec llega a Obsolete.
 
@@ -45,13 +64,13 @@ Nombre de archivo: `<specs-dir>/SPEC-NN-slug-del-titulo.md` (kebab-case, derivad
 
 Si detectas que ya existe un archivo con el mismo `NN` (colisión por ramas paralelas que se mergearon por separado), ofrece una operación de renumeración atómica: renombra el archivo más reciente al siguiente número libre, corrige su propio header `# SPEC NN`, y actualiza cualquier línea `Depends on:` de otros specs que apuntara al número viejo.
 
-### Paso 3 — El Objective primero
+### Paso 4 — El Objective primero
 
 Antes de tocar cualquier otra sección, escribe el **Objective**: una sola oración, legible en 5 segundos, que describa qué se va a construir. Si no cabe en una oración sin "y" ni ", además", el feature es demasiado grande — detente y propón dividirlo en dos o más specs que se referencien entre sí vía `Depends on:`.
 
-### Paso 4 — Llenar el cuerpo, sección por sección
+### Paso 5 — Llenar el cuerpo, sección por sección
 
-Usa `templates/SPEC.template.md` como esqueleto y `templates/section-recipes.md` como guía — cada placeholder tiene ahí una receta socrática (preguntas a hacer, no heurísticas de detección de código: el spec normalmente precede al código, así que no hay nada que autodescubrir). Ve sección por sección, en orden, y no avances a la siguiente hasta que la actual sea concreta — presiona contra respuestas vagas de una palabra.
+Usa `templates/SPEC.template.md` como esqueleto y `templates/section-recipes.md` como guía — cada placeholder tiene ahí las preguntas que hay que contestar. Contesta con lo que confirmaste en el Paso 2 y pregunta el resto. Ve sección por sección, en orden, y no avances a la siguiente hasta que la actual sea concreta — presiona contra respuestas vagas de una palabra.
 
 | Sección | Clase | Si no aplica |
 |---|---|---|
@@ -59,6 +78,7 @@ Usa `templates/SPEC.template.md` como esqueleto y `templates/section-recipes.md`
 | Goals | MANDATORY | — |
 | Non-goals | MANDATORY | — (una lista vacía es señal de alerta, no de limpieza) |
 | Dependencies | OPTIONAL | Omite la sección entera si `Depends on:` del header está vacío y no hay dependencia externa |
+| References | OPTIONAL | Omite si no hay un mockup, test, esquema o código concreto que imitar |
 | Functional requirements | MANDATORY | — |
 | Interfaces & contracts | MANDATORY | `N/A — <razón>` si de verdad no expone nada |
 | Non-functional requirements | OPTIONAL | Omite si no hay ninguna cifra o restricción más allá de lo que el repo ya garantiza |
@@ -67,13 +87,13 @@ Usa `templates/SPEC.template.md` como esqueleto y `templates/section-recipes.md`
 | Risks | OPTIONAL | Omite solo si el cambio es trivial y totalmente reversible; dilo explícitamente al omitir |
 | Open questions | OPTIONAL | Omite una vez resueltas; mientras no esté vacía, bloquea el paso a Approved |
 
-Una sección MANDATORY sin contenido aplicable se escribe como `N/A — <razón en una línea>`, nunca se deja el encabezado vacío. Una sección OPTIONAL que no aplica se omite por completo (encabezado y placeholder).
+Una sección MANDATORY sin contenido aplicable se escribe como `N/A — <razón en una línea>`, nunca se deja el encabezado vacío. Una sección OPTIONAL que no aplica se omite por completo (encabezado y placeholder): el relleno genérico hace que nadie distinga lo que se pensó de lo que se llenó.
 
-### Paso 5 — Guardar
+Lo que siga sin decidirse va a Open questions, aunque tengas una respuesta razonable. Si la eliges tú sin decirlo, el usuario aprueba una decisión que nunca vio.
+
+### Paso 6 — Guardar y validar
 
 Escribe `<specs-dir>/SPEC-NN-slug.md` con `Status: Draft` (o su valor actual si es continuación de un spec existente).
-
-### Paso 6 — Validar
 
 `scripts/spec-check.sh` comprueba las reglas que cada estado exige: secciones obligatorias con contenido, placeholders sin llenar, Open questions pendientes, criterios de aceptación y dependencias. Es solo lectura y no reemplaza tu lectura: detecta una sección vacía, no una sección vaga. Si avisa que una dependencia está Obsolete, díselo al usuario: el spec no se podrá aprobar así.
 
@@ -90,8 +110,8 @@ Un spec contesta "qué vamos a construir". El tablero contesta **"cómo vamos"**
 
 Se compone de dos mitades separadas por marcadores, y la frontera es la regla más importante de todo el paso:
 
-- Entre `<!-- spec-state:generated:start -->` y `<!-- spec-state:generated:end -->` va lo **derivable** (tabla, resumen, listos, bloqueados, ruta crítica, grafo). Se regenera **entero** desde los archivos de spec, cada vez. Nunca se parchea una fila a mano.
-- Debajo del marcador de cierre va lo **narrativo** (`## Reading the board` y el apéndice opcional `## Project notes`). Se escribe a mano y **se conserva verbatim** en cada regeneración.
+- Entre `<!-- spec-state:generated:start -->` y `<!-- spec-state:generated:end -->` va lo **derivable** (tabla, resumen, listos, bloqueados, ruta crítica, grafo). Se regenera **entero** desde los archivos de spec, cada vez. No parches filas sueltas: un cambio de estado también mueve los listos, los bloqueados y la ruta crítica. La única excepción es ajena a este skill: al cerrar un handoff, **bambu-spec-implement** actualiza la fila de su spec, y tu siguiente regeneración reconcilia el resto.
+- Debajo del marcador de cierre va lo **narrativo** (`## Reading the board` y el apéndice opcional `## Project notes`). Se escribe a mano y **se conserva verbatim** en cada regeneración, porque es lo único que no se puede volver a derivar de los archivos.
 
 Usa `templates/STATE.template.md` como esqueleto y `templates/state-recipes.md` como guía de renderizado: de dónde sale cada dato, cómo se calculan los listos/bloqueados/ruta crítica, y la regla de omisión del diagrama Mermaid (solo con ≥ 6 specs o alguno con 2+ dependencias; por debajo de eso el ASCII ya lo dice todo).
 
@@ -99,9 +119,9 @@ Usa `templates/STATE.template.md` como esqueleto y `templates/state-recipes.md` 
 
 | Disparador | Nota |
 |---|---|
-| Se creó un spec nuevo (Paso 5) | Siempre, en la misma operación — un spec sin fila es exactamente la deriva que el tablero existe para evitar. |
+| Se creó un spec nuevo (Paso 6) | Siempre, en la misma operación — un spec sin fila es exactamente la deriva que el tablero existe para evitar. |
 | Cambió el Status de un spec (Paso 8) | Siempre, incluida la salida a Obsolete: esas filas se quedan, con su razón. |
-| Se renumeró un spec por colisión (Paso 2) | El `NN` viejo no debe sobrevivir en ninguna fila ni en el grafo. |
+| Se renumeró un spec por colisión (Paso 3) | El `NN` viejo no debe sobrevivir en ninguna fila ni en el grafo. |
 | El usuario pregunta por el estado | "¿Cómo vamos?", "¿qué puedo implementar ya?" — regenera y responde desde el tablero. |
 | Hay ≥ 2 specs y todavía no existe tablero | **Ofrécelo**, no lo impongas. Con un solo spec no aporta nada. |
 
@@ -111,7 +131,7 @@ Usa `templates/STATE.template.md` como esqueleto y `templates/state-recipes.md` 
 scripts/state-check.sh            # o --dir <specs-dir> si no es el default
 ```
 
-El script compara cada fila contra el `> **Status:**` real de su archivo y detecta specs sin fila, filas sin archivo y dependencias rotas. Es solo lectura: si sale 1, el que está mal es el tablero, nunca el spec.
+El script compara cada fila contra el `> **Status:**` real de su archivo y detecta specs sin fila, filas sin archivo y dependencias rotas. Es solo lectura. Si una fila y su archivo se contradicen, **gana el archivo** y el tablero se regenera.
 
 Si el repo ya tiene un `STATE.md` escrito a mano **sin marcadores**, no adivines dónde estaba la frontera: muéstrale al usuario el bloque generado que escribirías, pregúntale qué prosa existente va bajo `## Reading the board`, y solo entonces reemplaza el archivo.
 
@@ -123,7 +143,7 @@ Los estados válidos son **Draft, In review, Approved, Implemented, Obsolete** (
 |---|---|---|
 | (nuevo) → Draft | Se empieza un spec nuevo | Nada — un Draft puede estar incompleto, es el estado de trabajo. |
 | Draft → In review | Instrucción explícita del usuario ("manda a revisión") | `spec-check.sh --as "In review" NN` sale 0. Open questions puede seguir teniendo items — la revisión es donde se resuelven. |
-| In review → Approved | Instrucción explícita del usuario **nombrando el spec** ("apruebo el SPEC 04") — nunca te auto-apruebes | `spec-check.sh --as Approved NN` sale 0: secciones completas, Open questions ausente o vacía, al menos un criterio `- [ ]` y dependencias Approved o Implemented. Si sale 1, no cambies el Status y reporta lo que dijo. |
+| In review → Approved | Instrucción explícita del usuario **nombrando el spec** ("apruebo el SPEC 04"). No te auto-apruebes: es el único punto del flujo donde una persona se hace responsable del contrato | `spec-check.sh --as Approved NN` sale 0: secciones completas, Open questions ausente o vacía, al menos un criterio `- [ ]` y dependencias Approved o Implemented. Si sale 1, no cambies el Status y reporta lo que dijo. |
 | Approved → Implemented | Lo dispara **bambu-spec-implement** al terminar, no este skill por iniciativa propia | Agrega una referencia de una línea (PR o commit) junto al cambio de Status. Es lo único que esa skill escribe en el archivo. |
 | cualquiera (menos Implemented) → Obsolete | Instrucción explícita del usuario — feature cancelado, reemplazado, o enfoque abandonado | Anota la razón en la misma línea de Status (`> **Status:** Obsolete — superseded by SPEC 09`). **Nunca borres el archivo** — otros specs pueden referenciarlo en su `Depends on:`. |
 | Approved → vuelve a In review | Se edita el contenido sustantivo de un spec ya Approved. El caso típico: **bambu-spec-implement** se detuvo y reportó un hueco | Edita el spec y regresa el Status a `In review` en la misma operación — una aprobación no sobrevive a un cambio de contrato. Luego corre `spec-check.sh` sin argumentos: si otro spec Approved dependía de este, aparece ahí y hay que avisarle al usuario. |
@@ -135,25 +155,12 @@ Toda transición de esta tabla termina igual: **regenera el tablero** (Paso 7). 
 
 Confirma al usuario: ruta del archivo, Status resultante, qué secciones OPTIONAL se omitieron y por qué, si quedan Open Questions pendientes que bloquean el paso a Approved, y el resultado de `spec-check.sh` y `state-check.sh`.
 
-## Reglas duras
-
-- **Nunca** escribas un Objective de dos oraciones — divide el feature en specs separados conectados por `Depends on:`.
-- **Nunca** rellenes una sección OPTIONAL con relleno genérico en vez de omitirla cuando su regla de omisión aplica.
-- **Nunca** resuelvas en silencio algo que debería ir a Open Questions — eso es exactamente la decisión silenciosa que esta sección existe para evitar.
-- **Nunca** muevas un spec a Approved mientras Open Questions no esté vacía, o mientras alguna dependencia en `Depends on:` no esté a su vez Approved/Implemented.
-- **Nunca** te auto-apruebes — Approved requiere instrucción explícita del usuario nombrando el spec.
-- **Nunca** edites las secciones sustantivas de un spec Implemented — escribe un spec nuevo en su lugar.
-- **Nunca** borres un archivo de spec — márcalo Obsolete con la razón en la propia línea de Status.
-- **Nunca** escribas código de aplicación — ese es el trabajo de **bambu-spec-implement**, una vez que el spec esté Approved.
-- **Nunca** edites a mano el bloque generado del tablero — regenéralo entero desde los archivos de spec. La única excepción permitida es ajena a este skill: al cerrar un handoff, **bambu-spec-implement** actualiza la fila de su spec (Status + Ref) sin recalcular lo demás; esa es justamente la deriva que tu siguiente regeneración reconcilia.
-- **Nunca** pises el bloque narrativo del tablero al regenerar — se conserva verbatim; es lo único que la tabla no sabe decir.
-- **Nunca** dejes el tablero sin regenerar después de crear un spec o cambiar un Status.
-- **Nunca** trates el tablero como fuente de verdad: si una fila y su archivo se contradicen, **gana el archivo** — y el tablero se regenera.
+Si el spec acaba de quedar Approved, recomienda implementarlo en una **sesión nueva**, a partir del archivo: `/bambu-spec-implement SPEC NN`. Esta conversación está llena de alternativas descartadas, y el spec tiene que bastar por sí solo. Si alguna dependencia todavía no está Implemented, dilo antes: hay que implementarla primero.
 
 ## Files
 
-- `templates/SPEC.template.md` — esqueleto del spec con `{{placeholders}}`, header fijo + 11 secciones de cuerpo.
-- `templates/section-recipes.md` — receta socrática por placeholder (qué preguntar, cuándo omitir la sección).
+- `templates/SPEC.template.md` — esqueleto del spec con `{{placeholders}}`, header fijo + 12 secciones de cuerpo.
+- `templates/section-recipes.md` — receta por placeholder (qué hay que contestar, cuándo omitir la sección).
 - `templates/STATE.template.md` — esqueleto del tablero, con los marcadores que separan lo generado de lo narrativo.
 - `templates/state-recipes.md` — cómo renderizar cada bloque del tablero y de dónde sale cada dato.
 - `scripts/spec-check.sh` — verifica que cada spec cumpla las reglas de su estado; con `--as`, las del estado al que quiere pasar. Solo lectura; sale 1 si algo falta.

@@ -21,6 +21,10 @@
 
 {{DEPENDENCIES_DETAIL}}
 
+## References
+
+{{REFERENCES}}
+
 ## Functional requirements
 
 {{FUNCTIONAL_REQUIREMENTS}}

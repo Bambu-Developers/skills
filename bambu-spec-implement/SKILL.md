@@ -45,6 +45,7 @@ Trata cada sección MANDATORY como la fuente de verdad, no como contexto ambient
 - **Functional requirements** — el comportamiento a cubrir, uno por uno.
 - **Edge cases** — cada uno necesita su propio manejo explícito en el código, no un "ya debería estar cubierto".
 - **Acceptance criteria** — lo que se convierte en tests antes de programar (Paso 3).
+- **References** (si existe) — toma de cada una solo lo que el spec dice que se toma.
 - **Non-goals** — lo que NO debes construir, aunque parezca una mejora obvia mientras programas.
 
 **Si el spec tiene un hueco** — algo que dos personas razonables implementarían distinto, un caso que no cubre, una contradicción —, detente y repórtalo: qué falta, dónde, y qué opciones ves. Vale igual si lo descubres a medio programar o si lo reporta un revisor, y aunque parezca menor: si solo cambia qué mensaje de error sale, también lo decide el usuario. No lo resuelvas en el código ni solo en el chat, porque la respuesta tiene que quedar en el contrato:
