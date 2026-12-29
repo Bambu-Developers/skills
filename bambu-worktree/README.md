@@ -49,24 +49,28 @@ o en lenguaje natural, por ejemplo:
 - *"New worktree for the login feature."*
 
 La skill deriva el nombre de carpeta/rama (o respeta el que le des explícito),
-detecta la rama base real del repo (nunca asume `develop`/`main`), verifica que
+toma el formato y la rama base de la política de
+[`bambu-git-flow`](../bambu-git-flow) o, si no está disponible,
+detecta la rama por defecto del repo (nunca asume `develop`/`main`), verifica que
 no exista ya esa carpeta o rama, se asegura de que `.worktrees/` esté en el
 `.gitignore` del repo destino, y solo entonces corre
-`git worktree add -b <feature> .worktrees/<feature> origin/<rama-base>`.
+`git worktree add -b <rama> .worktrees/<feature> origin/<rama-base>`.
 
 ### Salida
 
 ```text
 .worktrees/
-└── <feature>/   # checkout nuevo, rama <feature> creada a partir de <rama-base>
+└── <feature>/   # checkout nuevo, rama <rama> creada a partir de <rama-base>
 ```
 
 Más la línea `.worktrees/` agregada al `.gitignore` del repo destino, si no
-estaba ya.
+estaba ya. Con `bambu-git-flow`, el nombre corto queda solo en la carpeta: por
+ejemplo, `.worktrees/agregar-login-pin-taquilla` con la rama
+`feature/box-office-add-pin-login`.
 
 ## Límites (explícitos)
 
-- No asume rama base por defecto — la detecta (`gh repo view` / `git remote show origin`) o pregunta si hay ambigüedad.
+- No asume rama base por defecto — la toma de `bambu-git-flow`, la detecta (`gh repo view` / `git remote show origin`) o pregunta si hay ambigüedad.
 - No crea el worktree si ya existe una carpeta o rama con ese nombre sin confirmar antes con el usuario.
 - No sube `.worktrees/` al remoto ni modifica ramas existentes — solo agrega una rama y un checkout local nuevos.
 

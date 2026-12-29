@@ -122,9 +122,16 @@ condición evita que el script, sin rutas, los revise todos:
     [ -z "$specs" ] || .claude/skills/bambu-spec-define/scripts/spec-check.sh $specs
 ```
 
+### En qué rama va el spec
+
+En una propia, con su propio PR: `docs/specs-<descripcion>` desde `develop` si el
+repo usa [`bambu-git-flow`](../bambu-git-flow). La skill propone crearla antes de
+escribir el archivo, y commitea el spec junto con `STATE.md`. Así el spec aprobado
+ya está en `develop` cuando empieza la implementación.
+
 ### Después de aprobar
 
-Implementa el spec en una sesión nueva, a partir del archivo:
+Integra el PR del spec e impleméntalo en una sesión nueva, a partir del archivo:
 `/bambu-spec-implement SPEC 04`. La conversación donde se escribió está llena de
 alternativas descartadas, y el spec tiene que bastar por sí solo.
 
