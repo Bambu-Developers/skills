@@ -22,6 +22,10 @@ USAGE
 
 slug_ok() { [[ "$1" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]] || die "slug invalido '$1' (kebab-case: solo a-z, 0-9 y guiones)"; }
 
+# Regex de la fila que enlaza a <slug>.md. Solo cuenta el primer enlace: la
+# description puede citar otros recuerdos.
+fila_re() { printf '%s' '^[[:space:]]*[-*][[:space:]]+\[[^]]*\]\('"$1"'\.md\)'; }
+
 cmd_recall() {
   local agente="${1:-}"; shift || true
   [ -n "$agente" ] || usage
@@ -71,10 +75,10 @@ cmd_remember() {
   [ -f "$indice" ] || printf '# Memoria de %s\n\nIndice. Una linea por recuerdo. Lo mantiene memory.sh — no editar a mano.\n\n' "$agente" > "$indice"
 
   local linea="- [$slug]($slug.md) — $desc"
-  if grep -qF -- "($slug.md)" "$indice"; then
+  if LC_ALL=C grep -qE -- "$(fila_re "$slug")" "$indice"; then
     local tmp; tmp="$(mktemp)"
-    LINEA="$linea" SLUG="$slug" awk '
-      index($0, "(" ENVIRON["SLUG"] ".md)") { print ENVIRON["LINEA"]; next } { print }
+    LINEA="$linea" FILA="$(fila_re "$slug")" LC_ALL=C awk '
+      $0 ~ ENVIRON["FILA"] { print ENVIRON["LINEA"]; next } { print }
     ' "$indice" > "$tmp" && mv "$tmp" "$indice"
   else
     printf '%s\n' "$linea" >> "$indice"
@@ -92,7 +96,7 @@ cmd_forget() {
   rm -- "$archivo"
   if [ -f "$dir/MEMORY.md" ]; then
     local tmp; tmp="$(mktemp)"
-    SLUG="$slug" awk 'index($0, "(" ENVIRON["SLUG"] ".md)") { next } { print }' "$dir/MEMORY.md" > "$tmp" && mv "$tmp" "$dir/MEMORY.md"
+    FILA="$(fila_re "$slug")" LC_ALL=C awk '$0 ~ ENVIRON["FILA"] { next } { print }' "$dir/MEMORY.md" > "$tmp" && mv "$tmp" "$dir/MEMORY.md"
   fi
   printf 'olvidado: %s/%s.md\n' "$agente" "$slug"
 }
@@ -110,12 +114,12 @@ check_uno() {
     [ -e "$f" ] || continue
     slug="$(basename "$f" .md)"
     [ "$slug" = "MEMORY" ] && continue
-    grep -qF -- "($slug.md)" "$indice" || { printf '%s: recuerdo sin fila en el indice -> %s\n' "$agente" "$slug"; fallas=1; }
+    LC_ALL=C grep -qE -- "$(fila_re "$slug")" "$indice" || { printf '%s: recuerdo sin fila en el indice -> %s\n' "$agente" "$slug"; fallas=1; }
     grep -q '^description: .\+' "$f" || { printf '%s: recuerdo sin description -> %s\n' "$agente" "$slug"; fallas=1; }
   done
   while IFS= read -r slug; do
     [ -f "$dir/$slug.md" ] || { printf '%s: fila del indice sin archivo -> %s\n' "$agente" "$slug"; fallas=1; }
-  done < <(grep -o '([a-z0-9-]\+\.md)' "$indice" 2>/dev/null | tr -d '()' | sed 's/\.md$//')
+  done < <(LC_ALL=C sed -nE "s/$(fila_re '([a-z0-9-]+)').*/\1/p" "$indice")
   return $fallas
 }
 

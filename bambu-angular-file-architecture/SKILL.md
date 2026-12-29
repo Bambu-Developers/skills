@@ -142,7 +142,9 @@ eso se verifica en el output de `build`, no de palabra.
   `.routes.ts`, `.strategy.ts`.
 - Los primitivos del design system llevan el prefijo en el nombre del archivo
   (`<px>-button.ts`), las features no (`report-list.ts`). Dos prefijos de selector: uno para el
-  design system (`<px>-`), otro para features (`app-`, el de `angular.json`).
+  design system (`<px>-`), otro para features (`app-`, el de `angular.json`). Registra los dos en
+  ESLint, en `component-selector` y `directive-selector`: `prefix: ['app', '<px>']`. Si solo está
+  `app`, `angular-eslint` rechaza los primitivos.
 - El `.spec.ts` vive **junto** al archivo que prueba. Las suites E2E viven **fuera de `src/`**, que
   es lo que hace que el builder de tests unitarios no las descubra sin tocar `angular.json`.
 - Template inline mientras quepa de un vistazo; en cuanto crece o tiene control flow anidado, pasa a

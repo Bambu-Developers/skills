@@ -56,7 +56,14 @@ Presenta lo que encontraste como **supuestos por confirmar**, juntos y con su `a
 
 Que el código haga algo hoy no significa que el usuario lo quiera conservar: lo que confirme va al spec, lo que quede en duda va a Open questions. Después pregunta solo lo que el repo no puede contestar: decisiones, prioridades y restricciones.
 
-### Paso 3 — Asignar número y nombre de archivo
+### Paso 3 — Abrir la rama, asignar número y nombre de archivo
+
+Un spec nuevo va en **su propia rama y su propio PR**, no en los del feature. Así ya está aprobado en la rama base cuando empieza la implementación, y no quedan archivos sin commitear que impidan crear la rama del feature. Propón la rama y créala con el visto bueno del usuario **antes de escribir el archivo**, para numerar contra la base actualizada:
+
+- Si **bambu-git-flow** está disponible, con su Flujo A: `docs/specs-<descripcion>` desde `develop`. Ejemplo: `docs/specs-payment-retry`.
+- Si no, con la convención de ramas del repo.
+
+Si ya estás en la rama de este spec, sigue en ella.
 
 Escanea `<specs-dir>/*.md` buscando el `NN` más alto en **todos** los estados, incluyendo Obsolete, y asigna `max + 1`. Los números no se reciclan ni siquiera si el spec llega a Obsolete.
 
@@ -155,7 +162,9 @@ Toda transición de esta tabla termina igual: **regenera el tablero** (Paso 7). 
 
 Confirma al usuario: ruta del archivo, Status resultante, qué secciones OPTIONAL se omitieron y por qué, si quedan Open Questions pendientes que bloquean el paso a Approved, y el resultado de `spec-check.sh` y `state-check.sh`.
 
-Si el spec acaba de quedar Approved, recomienda implementarlo en una **sesión nueva**, a partir del archivo: `/bambu-spec-implement SPEC NN`. Esta conversación está llena de alternativas descartadas, y el spec tiene que bastar por sí solo. Si alguna dependencia todavía no está Implemented, dilo antes: hay que implementarla primero.
+Ofrece commitear el spec y `STATE.md` juntos, y abrir el PR en borrador si todavía no existe (Flujo B de **bambu-git-flow**, si está disponible). Cuando el spec quede Approved, commitea también ese cambio y avisa que el PR ya puede pasar a revisión. Integrarlo es decisión del usuario.
+
+Si el spec acaba de quedar Approved, recomienda implementarlo cuando ese PR ya esté integrado, en una **sesión nueva**, a partir del archivo: `/bambu-spec-implement SPEC NN`. Esta conversación está llena de alternativas descartadas, y el spec tiene que bastar por sí solo. Si alguna dependencia todavía no está Implemented, dilo antes: hay que implementarla primero.
 
 ## Files
 

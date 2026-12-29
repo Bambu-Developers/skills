@@ -187,3 +187,5 @@ CSS
 
 echo
 echo "Listo. Prefijo de selectores: ${PREFIX}- para shared/ui, app- para features."
+echo "Corre el formateador del proyecto antes de commitear (ej. npx prettier --write $SRC):"
+echo "con nombres largos, alguna línea generada pasa del ancho máximo."

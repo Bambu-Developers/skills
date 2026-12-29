@@ -39,9 +39,6 @@ if git ls-remote --exit-code --heads origin "$branch" >/dev/null 2>&1; then
   exit 1
 fi
 
-# El working tree debe estar limpio antes de tocar la base — si ya estás parado
-# en $base (el caso más común) un pull/checkout con cambios sin commitear puede
-# fallar a medias o arrastrar esos cambios a la rama nueva sin querer.
 if [[ -n "$(git status --porcelain)" ]]; then
   echo "ERROR: hay cambios sin commitear en el working tree." >&2
   git status --short >&2
@@ -49,20 +46,13 @@ if [[ -n "$(git status --porcelain)" ]]; then
   exit 1
 fi
 
-git fetch origin "$base"
-git checkout "$base"
-git pull --ff-only origin "$base"
+# Ramifica desde origin/$base sin pararse en $base: dentro de un worktree, git no
+# deja hacer checkout de una rama que ya está abierta en otro. El refspec explícito
+# actualiza origin/$base también en clones que solo traen algunas ramas.
+git fetch origin "+refs/heads/$base:refs/remotes/origin/$base"
+echo "Partiendo de 'origin/$base' en $(git rev-parse --short "origin/$base")."
 
-# Confirma que efectivamente quedaste parado en la base esperada antes de
-# ramificar — para que la rama nueva salga de donde dice que sale.
-current="$(git branch --show-current)"
-if [[ "$current" != "$base" ]]; then
-  echo "ERROR: se esperaba estar en '$base' pero el repo quedó en '$current'." >&2
-  exit 1
-fi
-echo "Partiendo de '$base' en $(git rev-parse --short HEAD)."
-
-git checkout -b "$branch"
+git checkout --no-track -b "$branch" "origin/$base"
 
 echo "Rama creada: $branch (desde $base, actualizado)"
 if [[ "$type" == "hotfix" ]]; then

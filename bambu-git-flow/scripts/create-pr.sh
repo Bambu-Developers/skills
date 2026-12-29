@@ -82,8 +82,17 @@ if [[ -n "$label" ]]; then
   label_args=(--label "$label")
 fi
 
+# `gh pr create --head` no sube la rama: tiene que existir ya en el remoto.
+# ls-remote sale 2 solo si no la encuentra; otro código es un fallo de conexión.
+remote_rc=0
+git ls-remote --exit-code origin "refs/heads/$head" >/dev/null || remote_rc=$?
+if [[ "$remote_rc" -eq 2 ]]; then
+  echo "ERROR: '$head' no está en origin. Súbela primero: git push -u origin $head" >&2
+  exit 1
+fi
+
 echo "== Creando PR =="
 draft_args=(--draft)
 [[ "$ready" -eq 1 ]] && draft_args=()
 
-gh pr create --base "$base" --head "$head" --title "$title" --body-file "$body_file" "${draft_args[@]}" "${label_args[@]}"
+gh pr create --base "$base" --head "$head" --title "$title" --body-file "$body_file" ${draft_args[@]+"${draft_args[@]}"} ${label_args[@]+"${label_args[@]}"}
