@@ -1,9 +1,11 @@
 # Section recipes
 
-How to fill each placeholder in `SPEC.template.md`. These are Socratic prompts, not
-code-detection heuristics — a spec usually precedes the code, so there is nothing to
-autodiscover. Ask the questions below, push back on one-word or vague answers, and do
-not move on to the next placeholder until the current one is concrete.
+How to fill each placeholder in `SPEC.template.md`. Each recipe lists what the section has
+to answer, not a script to read aloud: in an existing repo, answer first from the related
+code, contracts, tests and previous specs, and present that as an assumption to confirm,
+with its `file:line`. Ask the user only what the repo can't tell you — decisions,
+priorities, constraints. Push back on one-word or vague answers, and do not move on to the
+next placeholder until the current one is concrete.
 
 The header placeholders (`{{SPEC_NUMBER}}`, `{{SPEC_TITLE}}`, `{{STATUS}}`,
 `{{DEPENDS_ON}}`, `{{DATE}}`, `{{OBJECTIVE}}`) are mechanical — numbering, status
@@ -14,6 +16,11 @@ answer is "doesn't apply": write `N/A — <one-line reason>` rather than leaving
 heading with nothing under it, so a reviewer can tell "skipped on purpose" from
 "forgotten". A section marked **OPTIONAL** is dropped entirely — heading and
 placeholder both — when its skip rule applies.
+
+Headings may be in English or Spanish, following the repo's existing specs. For the
+sections `scripts/spec-check.sh` checks, use the names its `--help` lists. It reports a
+required section under any other name as missing. Open questions is optional, so under a
+name the script doesn't recognize, pending questions go unnoticed.
 
 ---
 
@@ -54,6 +61,16 @@ empty and nothing external is required.
 
 ---
 
+## `{{REFERENCES}}` — OPTIONAL
+
+Ask: Is there something concrete the implementer should look at — a mockup, an existing
+test, a schema, code in this repo to imitate? For each, give the path or link and say
+exactly what to take from it: "`src/mail/mail.queue.ts` — copy the retry policy, not the
+queue name". A reference without that note invites copying everything, including what
+should change. Omit the section when there is nothing to point at.
+
+---
+
 ## `{{FUNCTIONAL_REQUIREMENTS}}` — MANDATORY
 
 Ask: Walk me through what the system does, step by step, starting with the main
@@ -68,7 +85,8 @@ describe it, it's probably two requirements — split it.
 Ask: What does this expose or change that something else could call — an
 endpoint, a function signature, an event payload, a DB column, a config key, a CLI
 flag? For each, ask for the concrete shape (names, types, required/optional), not
-just "an API for X". If truly nothing is exposed, write the explicit
+just "an API for X". When it changes a contract that already exists, write today's shape
+next to the new one. If truly nothing is exposed, write the explicit
 `N/A — <reason>` line — never leave the heading with nothing under it.
 
 ---
@@ -85,11 +103,11 @@ like "should be fast and secure".
 
 ## `{{EDGE_CASES}}` — MANDATORY
 
-Ask, explicitly, one at a time: What happens on empty input? On a duplicate
+Settle, explicitly, one at a time: What happens on empty input? On a duplicate
 request? Under concurrent access? If a dependency is down or times out? If the
 user lacks permission? If a value is at a boundary (zero, max, negative)? Record
-the answer for every edge case that was actually asked — a thin list here usually
-means the questions weren't asked, not that there are no edge cases.
+the answer for every one, whether it came from the code or from the user — a thin list
+here usually means the questions weren't raised, not that there are no edge cases.
 
 ---
 
