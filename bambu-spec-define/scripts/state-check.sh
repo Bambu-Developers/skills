@@ -131,6 +131,10 @@ for file in "$SPECS_DIR"/SPEC-[0-9]*.md; do
   row_deps=$(norm_deps "$(cell "$row" 5)")
   row_link=$(cell "$row" 3 | sed -n 's/.*(\([^)]*\)).*/\1/p')
 
+  if [ -n "$row_link" ] && [ "$(basename "$row_link")" != "$base" ]; then
+    err "$base: no tiene fila propia; la fila $nn enlaza a $row_link (¿número repetido?)"
+    continue
+  fi
   if [ "$row_status" != "$file_status" ]; then
     err "$base: el tablero dice \"$row_status\" y el archivo dice \"$file_status\""
   fi
