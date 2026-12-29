@@ -34,16 +34,17 @@ Skill que crea ramas y abre PRs **cumpliendo la Política de Estrategia de Branc
 2. Determina la **base**: `develop` para todo excepto `hotfix`, que parte de `main`.
 3. Pide o infiere **módulo** y **descripción** (resumen breve, en **inglés**, kebab-case) y el **ticket** si lo hay (va al final del nombre).
 4. Corre `scripts/validate-branch-name.sh "<tipo>/<modulo>-<descripcion>[-<ticket>]"`. Si falla (formato o >50 caracteres), muestra el motivo y propón una descripción más corta — no la crees hasta que pase.
-5. Con el nombre validado y confirmado por el usuario, corre `scripts/create-branch.sh <tipo> <modulo> <descripcion> [ticket]` — el script aborta si el working tree tiene cambios sin commitear (incluso si ya estabas parado en la base), actualiza la base (`fetch` + `checkout` + `pull --ff-only`), confirma que quedó parado exactamente en esa base antes de ramificar, y recién entonces crea la rama.
+5. Con el nombre validado y confirmado por el usuario, corre `scripts/create-branch.sh <tipo> <modulo> <descripcion> [ticket]` — el script aborta si el working tree tiene cambios sin commitear (incluso si ya estabas parado en la base), trae la base con `git fetch` y crea la rama desde `origin/<base>`. No pasa por la rama base local, así que también funciona dentro de un worktree.
 6. Recuerda el plazo de vida (**5 días hábiles**; **1 día hábil** si es `hotfix`, sin considerar feriados) y que el PR debe abrirse **en borrador desde el primer push**.
 
 ### Flujo B — Abrir PR de una rama de desarrollo
 
 1. Verifica que el nombre de la rama actual sea válido (`scripts/validate-branch-name.sh`) y que su base real coincida con la que le corresponde al tipo.
-2. Corre `scripts/create-pr.sh --base develop --title "<título>" --body-file <archivo>` (usa `--base main` si es `hotfix`) — el script hace los pre-chequeos de la política (PRs abiertos del developer, tamaño del diff, archivos >5 MB) antes de crear el PR.
-3. Redacta el cuerpo del PR a partir de `assets/pr-template.md`; no inventes secciones nuevas, no quites el checklist.
-4. El PR se abre **en borrador** apuntando a `develop` (o `main` si es `hotfix`). Indica al usuario el método de merge que le corresponde: **Rebase and merge** para una rama de desarrollo → `develop`.
-5. Recuérdale: pasar el PR a *Ready for review* dispara el pipeline completo (build, lint, pruebas, SAST, dependencias); hay un máximo de **10 corridas totales** y **1 corrida simultánea** (la nueva cancela la anterior en curso).
+2. Sube la rama con `git push -u origin <rama>` si no está en el remoto o le faltan commits. `gh pr create` no la sube, y `create-pr.sh` se detiene si no la encuentra.
+3. Corre `scripts/create-pr.sh --base develop --title "<título>" --body-file <archivo>` (usa `--base main` si es `hotfix`) — el script hace los pre-chequeos de la política (PRs abiertos del developer, tamaño del diff, archivos >5 MB) antes de crear el PR.
+4. Redacta el cuerpo del PR a partir de `assets/pr-template.md`; no inventes secciones nuevas, no quites el checklist.
+5. El PR se abre **en borrador** apuntando a `develop` (o `main` si es `hotfix`). Indica al usuario el método de merge que le corresponde: **Rebase and merge** para una rama de desarrollo → `develop`.
+6. Recuérdale: pasar el PR a *Ready for review* dispara el pipeline completo (build, lint, pruebas, SAST, dependencias); hay un máximo de **10 corridas totales** y **1 corrida simultánea** (la nueva cancela la anterior en curso).
 
 ### Flujo C — Hotfix
 
