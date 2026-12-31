@@ -3,3 +3,9 @@
 # Snyk sea una decisión revisada y no un atajo unilateral para
 # destrabar un PR. Ver .github/workflows/security.yml.
 /.snyk @<AJUSTAR: org>/<AJUSTAR: team-slug>
+
+# La politica y el escaner tambien: si el repo exige revision de code owners
+# (ruleset o branch protection), sin estas lineas quitar al team de .snyk o
+# cambiar security.yml solo requeriria la aprobacion de cualquier companero.
+/.github/CODEOWNERS @<AJUSTAR: org>/<AJUSTAR: team-slug>
+/.github/workflows/security.yml @<AJUSTAR: org>/<AJUSTAR: team-slug>
