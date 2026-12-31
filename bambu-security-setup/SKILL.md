@@ -79,7 +79,7 @@ Si algo ya existe, muéstraselo al usuario y pregunta si actualizar, dejar como 
 
 ### Paso 4 — Generar el workflow
 
-Parte de `assets/security.yml.template` (usa `npm ci` como base) y ajusta el bloque de setup/instalación según el package manager detectado en el Paso 1, usando las variantes de `references/package-manager-detection.md`. Mantén intacto el resto: triggers (`pull_request` + `schedule` semanal + `workflow_dispatch`), `permissions`, el paso de `Run Snyk` con `--all-projects --detection-depth=4 --severity-threshold=high --exclude=.worktrees`, y el paso de abrir/comentar el issue en el run programado.
+Parte de `assets/security.yml.template` (usa `npm ci` como base) y ajusta el bloque de setup/instalación según el package manager detectado en el Paso 1, usando las variantes de `references/package-manager-detection.md`. Mantén intacto el resto (incluida la clasificación `result=clean|findings|error` del paso `scan`, que evita abrir una issue de vulnerabilidad cuando lo que falló fue el escáner: red, token o cuota): triggers (`pull_request` + `schedule` semanal + `workflow_dispatch`), `permissions`, el paso de `Run Snyk` con `--all-projects --detection-depth=4 --severity-threshold=high --exclude=.worktrees`, y el paso de abrir/comentar el issue en el run programado.
 
 Ajusta únicamente:
 - `on.pull_request.branches` con la lista del Paso 2.
@@ -90,7 +90,7 @@ No agregues pasos que el repo no necesita (p. ej. generar un cliente ORM) solo p
 
 ### Paso 5 — Generar/actualizar CODEOWNERS
 
-Usa `assets/CODEOWNERS.template`. Si ya existe un `CODEOWNERS`, agrega solo la línea de `/.snyk`, no reemplaces el archivo.
+Usa `assets/CODEOWNERS.template`. Si ya existe un `CODEOWNERS`, agrega solo las líneas de la plantilla (`/.snyk`, `/.github/CODEOWNERS` y `/.github/workflows/security.yml`), no reemplaces el archivo. Las dos últimas importan: sin ellas, quitar al team de `.snyk` o cambiar el workflow solo requiere la aprobación de cualquier compañero.
 
 El team dueño de esa línea es una decisión de la organización, no algo que este skill deba inventar: pregunta al usuario qué team/persona debe aprobar excepciones en `.snyk` si no es obvio por convención ya establecida en otros repos del mismo org.
 

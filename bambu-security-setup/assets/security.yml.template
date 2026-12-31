@@ -62,16 +62,26 @@ jobs:
       # Si algo queda sin version que lo corrija, va en .snyk con expiracion y
       # justificacion — nunca bajando el umbral de este paso.
       - name: Run Snyk
+        id: scan
         env:
           SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
-        # `pipefail` para que el `tee` no se trague el codigo de salida de snyk
-        # (sin el, el paso pasaria siempre). La salida se guarda para que la
-        # issue del paso siguiente diga QUE paquete esta afectado, y no solo
-        # "algo fallo, ve a buscar".
+        # La salida se guarda para que la issue diga QUE paquete esta afectado;
+        # el codigo de salida de snyk se clasifica en clean/findings/error.
         run: |
-          set -o pipefail
-          snyk test --all-projects --detection-depth=4 --severity-threshold=high --exclude=.worktrees \
-            | tee snyk-output.txt
+          set +e
+          snyk test --all-projects --detection-depth=4 --severity-threshold=high --exclude=.worktrees > snyk-output.txt 2>&1
+          RC=$?
+          cat snyk-output.txt
+          # Snyk: 0 = sin vulnerabilidades, 1 = encontro vulnerabilidades,
+          # 2 = fallo (red, token, cuota...), 3 = no detecto proyectos.
+          # Solo el 1 es un hallazgo; lo demas es falla tecnica.
+          case "$RC" in
+            0) RESULT=clean ;;
+            1) RESULT=findings ;;
+            *) RESULT=error ;;
+          esac
+          echo "result=${RESULT}" >> "$GITHUB_OUTPUT"
+          [ "$RC" -eq 0 ]
 
       # Sin esto, un escaneo programado que falla es solo una marca roja en la
       # pestana Actions: no hay PR que bloquear, y GitHub unicamente avisa por
@@ -81,8 +91,12 @@ jobs:
       #
       # Solo corre en el run programado: en un PR el check rojo ya es visible y
       # abrir una issue por cada push seria ruido.
-      - name: Abrir issue si el escaneo programado encuentra algo
-        if: failure() && github.event_name == 'schedule'
+      # Aviso del run programado. Solo result=findings (el escaneo TERMINO y
+      # encontro algo) abre la issue de seguridad; cualquier otra falla
+      # (instalacion, red, token/cuota, rango de git) abre una issue aparte de
+      # falla tecnica, para no generar incidentes falsos.
+      - name: Abrir issue de seguridad (hallazgos del escaneo programado)
+        if: failure() && github.event_name == 'schedule' && steps.scan.outputs.result == 'findings'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
@@ -105,4 +119,21 @@ jobs:
             gh issue comment "$EXISTENTE" --body "$(printf 'El escaneo programado volvió a fallar.\n\nRun: %s\n\n```\n%s\n```\n' "$RUN_URL" "$DETALLE")"
           else
             gh issue create --title "$TITLE" --body "$(printf 'El escaneo semanal de Snyk encontró una vulnerabilidad **high** o **critical** en dependencias de producción.\n\nRun: %s\n\nPara reproducirlo en local:\n\n```bash\nsnyk test --all-projects --detection-depth=4 --severity-threshold=high --exclude=.worktrees\n```\n\nSi no hay versión que lo corrija, va en `.snyk` con expiración y justificación — nunca bajando el umbral del workflow.\n\n<details><summary>Salida del escaneo</summary>\n\n```\n%s\n```\n\n</details>\n' "$RUN_URL" "$DETALLE")"
+          fi
+
+      - name: Abrir issue de falla tecnica (escaneo programado)
+        if: failure() && github.event_name == 'schedule' && steps.scan.outputs.result != 'findings'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          TITLE='Security: falla técnica del escaneo programado (Snyk)'
+          DETALLE=$(tail -c 15000 snyk-output.txt 2>/dev/null || echo '(el escaneo no llegó a ejecutarse: la falla fue antes, ver el run)')
+          EXISTENTE=$(gh issue list --state open --limit 100 --json number,title \
+            | jq -r --arg t "$TITLE" 'map(select(.title == $t)) | .[0].number // empty')
+          if [ -n "$EXISTENTE" ]; then
+            gh issue comment "$EXISTENTE" --body "$(printf 'El escaneo programado volvió a fallar por una causa técnica.\n\nRun: %s\n\n```\n%s\n```\n' "$RUN_URL" "$DETALLE")"
+          else
+            gh issue create --title "$TITLE" --body "$(printf 'El escaneo programado de Snyk **no pudo completarse**.\n\n**Esto no es un hallazgo de seguridad**: no hay que rotar credenciales ni actualizar dependencias por este aviso. Hay que revisar por qué el escáner no terminó.\n\nRun: %s\n\nCausas típicas: red o registry caído, checksum del binario, token o cuota de Snyk agotados, o un rango de git inválido.\n\n<details><summary>Final de la salida del escaneo</summary>\n\n```\n%s\n```\n\n</details>\n' "$RUN_URL" "$DETALLE")"
           fi
